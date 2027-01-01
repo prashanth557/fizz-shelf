@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fizz shelf</title>
+<meta name="claude:search" content="Color sorting puzzle game. Tap a bottle, then another, to pour soda until each bottle holds one color. Levels get harder, with undo, hints, restart, an extra bottle, color symbols and sound. Glass bottles stand on pink shelves in a wine-red soda shop under a striped awning. Also known as a liquid sort, water sort or tube sort puzzle.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chango&family=Nunito:wght@600;800&display=swap">
+<style>
+:root{--wall:#4a1230;--deep:#330a20;--pink:#ffc2d4;--ink:#fff3f6;--red:#e5243f;--sun:#ffd52e}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;overflow:clip}
+body{margin:0;color-scheme:dark;background:var(--wall);color:var(--ink);font:600 16px/1.4 Nunito,system-ui,sans-serif;display:flex;flex-direction:column;touch-action:manipulation}
+button{font:800 16px/1 Nunito,system-ui,sans-serif;color:inherit;border:0;cursor:pointer;min-height:44px;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.awning{flex:none;height:34px;background:repeating-linear-gradient(90deg,var(--red) 0 36px,#fff3f6 36px 72px);-webkit-mask:radial-gradient(circle at 18px 16px,#000 18px,#0000 18.5px) 0 0/36px 100%,linear-gradient(#000 0 0) 0 0/100% 16px no-repeat;mask:radial-gradient(circle at 18px 16px,#000 18px,#0000 18.5px) 0 0/36px 100%,linear-gradient(#000 0 0) 0 0/100% 16px no-repeat}
+header{flex:none;width:100%;max-width:860px;margin:auto;padding:8px 16px 0;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-block:0}
+h1{font:400 clamp(25px,6vw,40px)/1.05 Chango,Nunito,sans-serif;margin:0}
+#lv{background:var(--pink);color:var(--deep);border-radius:22px;padding:0 18px;white-space:nowrap}
+#msg{flex:none;text-align:center;margin:6px 16px 0;min-height:24px;color:var(--pink)}
+</style>
+<div class="awning" aria-hidden="true"></div>
+<header><h1>Fizz shelf</h1><button id="lv" aria-haspopup="dialog">Level 1</button></header>
+<p id="msg" role="status">Tap a bottle, then tap where to pour it.</p>
+<style>
+main{flex:1;min-height:0;width:100%;max-width:860px;margin:0 auto;padding:0 12px;position:relative}
+#board{height:100%;display:flex;flex-direction:column;justify-content:space-evenly;position:relative}
+.row{position:relative;display:flex;justify-content:center;gap:var(--g);padding-bottom:14px}
+.row::after{content:"";position:absolute;inset:auto -100vw 0;height:14px;background:linear-gradient(#ffdbe5 0 5px,#e58fab 5px)}
+.b{position:relative;z-index:1;width:var(--w);height:var(--h);min-height:0;padding:0;background:none;transform-origin:50% 0;transition:transform .2s}
+.b.up{transform:translateY(-14px)}
+.b.fly{z-index:5;transition:transform .26s ease-in-out}
+.b.hint .glass{box-shadow:0 0 0 4px var(--sun)}
+.b.no{animation:no .25s}@keyframes no{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.neck{position:absolute;left:24%;right:24%;top:0;height:13%;border:2px solid #ffffffb0;border-bottom:0;border-radius:5px 5px 0 0;background:#ffffff26}
+.glass{position:absolute;inset:12% 0 0;border:2px solid #ffffffb0;border-radius:calc(var(--w)*.36) calc(var(--w)*.36) calc(var(--w)*.24) calc(var(--w)*.24);background:#ffffff1c;overflow:hidden}
+.glass::after{content:"";position:absolute;left:13%;top:12%;width:9%;height:70%;border-radius:9px;background:#ffffff8c}
+.liq{position:absolute;inset:0;display:flex;flex-direction:column-reverse}
+.u{flex:none;height:22.5%;background:var(--c);display:grid;place-items:center;overflow:hidden;font-size:calc(var(--w)*.36);line-height:1;color:#250717;transition:height .25s linear}
+.u i{font-style:normal;display:none;background:#ffffffd9;border-radius:50%;width:1.35em;height:1.35em;place-items:center;font-size:.8em}
+.sym .u i{display:grid}
+.cap{position:absolute;left:18%;right:18%;top:-5%;height:10%;border-radius:5px 5px 2px 2px;background:repeating-linear-gradient(90deg,#ffe27a 0 4px,#e0a814 4px 7px);opacity:0;transform:translateY(-16px);transition:.25s}
+.face{position:absolute;left:12%;width:76%;top:44%;opacity:0;transform:scale(.3);transition:.3s}
+.done .cap,.done .face{opacity:1;transform:none}
+.sym .done .face{top:30%}
+.party .b{animation:hop .5s calc(var(--i)*50ms) 2}@keyframes hop{50%{transform:translateY(-16px) rotate(4deg)}}
+#stream{position:absolute;z-index:4;width:6px;margin-left:-3px;border-radius:3px;display:none}
+#win{position:absolute;z-index:9;inset:auto 0 0;margin:auto;top:0;width:min(300px,86%);height:max-content;background:#fff3f6;color:var(--deep);border-radius:26px;padding:24px;text-align:center;box-shadow:0 10px 0 var(--red)}
+#win[hidden]{display:none}#win h2{font:400 28px/1.05 Chango,Nunito,sans-serif;margin:0 0 8px}#win p{margin:0 0 16px}
+#next{background:var(--red);color:#fff;border-radius:24px;padding:0 26px;min-height:50px}
+</style>
+<main><div id="board"></div><div id="stream"></div>
+<section id="win" hidden><h2 id="wt"></h2><p id="wp"></p><button id="next">Next level</button></section></main>
+<style>
+footer{flex:none;background:var(--deep);padding:10px 12px max(10px,env(safe-area-inset-bottom))}
+footer div{max-width:620px;margin:auto;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+footer button{background:#5d1b3d;border-radius:14px;min-height:58px;padding:6px 2px;font-size:13px;display:grid;justify-items:center;align-content:center;gap:5px}
+footer button:disabled{opacity:.4;cursor:default}
+footer button[aria-pressed=true]{background:var(--pink);color:var(--deep)}
+footer svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+dialog{border:0;border-radius:24px;background:#fff3f6;color:var(--deep);width:min(440px,92vw);max-height:80vh;padding:20px}
+dialog::backdrop{background:#1d0412b3}
+dialog h2{font:400 26px/1.05 Chango,Nunito,sans-serif;margin:0 0 14px}
+#grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:16px}
+#grid button{background:var(--pink);border-radius:12px;min-height:50px}
+#grid button.won{background:var(--red);color:#fff}#grid button.now{box-shadow:0 0 0 3px var(--deep)}#grid button:disabled{background:#ecd9df;color:#775362;cursor:default}
+#shut{background:var(--deep);color:#fff;border-radius:22px;width:100%}
+</style>
+<footer><div>
+<button id="undo"><svg viewBox="0 0 24 24"><path d="M8 5 3 10l5 5M3 10h11a6 6 0 0 1 0 11h-3"/></svg>Undo</button>
+<button id="again"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.5-5.8M20 3v5h-5"/></svg>Restart</button>
+<button id="hint"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M8 15a7 7 0 1 1 8 0z"/></svg>Hint</button>
+<button id="add"><svg viewBox="0 0 24 24"><path d="M9 3h4v4l3 3v11H6V10l3-3zM19 4v6M16 7h6"/></svg>Bottle</button>
+<button id="sym" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="m7 3 4 7H3zM14 4h7v6h-7zM17.500 14l3.500 3.500-3.500 3.500-3.500-3.500z"/><circle cx="7" cy="17.500" r="3.500"/></svg>Shapes</button>
+<button id="snd" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM17 9a4 4 0 0 1 0 6M19.500 6a8 8 0 0 1 0 12"/></svg>Sound</button>
+</div></footer>
+<dialog id="dlg"><h2>Choose a level</h2><div id="grid"></div><button id="shut">Close</button></dialog>
+<script>
+{
+/* ---- rules ---- */
+const CAP=4;
+const top=b=>b[b.length-1];
+const run=b=>{let n=0;while(n<b.length&&b[b.length-1-n]===top(b))n++;return n};
+const full=b=>b.length===CAP&&run(b)===CAP;
+const amount=(a,b)=>!a.length||full(a)||b.length>=CAP||(b.length&&top(a)!==top(b))?0:Math.min(run(a),CAP-b.length);
+const solved=s=>s.every(b=>!b.length||full(b));
+function pour(s,i,j){const n=amount(s[i],s[j]),t=s.slice();t[i]=s[i].slice(0,-n);t[j]=s[j].concat(s[i].slice(-n));return t}
+function moves(s){ // useful moves, best first
+  const out=[],e=s.findIndex(b=>!b.length);
+  s.forEach((a,i)=>{if(!a.length||full(a))return;
+    s.forEach((b,j)=>{if(i===j||!amount(a,b))return;
+      if(!b.length){if(j===e&&run(a)<a.length)out.push([i,j,0])}
+      else out.push([i,j,(run(a)<=CAP-b.length?2:1)+(run(a)===a.length?1:0)])})});
+  return out.sort((x,y)=>y[2]-x[2]);
+}
+const key=s=>s.map(b=>b.join()).sort().join('|');
+function solve(s,limit=40000){ // list of moves, null = impossible, undefined = gave up
+  const seen=new Set([key(s)]),st=[{s,m:moves(s),k:0}],path=[];
+  if(solved(s))return[];
+  while(st.length){
+    const f=st[st.length-1];
+    if(f.k>=f.m.length){st.pop();path.pop();continue}
+    const [i,j]=f.m[f.k++],t=pour(f.s,i,j),q=key(t);
+    if(seen.has(q))continue;
+    seen.add(q);if(seen.size>limit)return undefined;
+    path.push([i,j]);if(solved(t))return path;
+    st.push({s:t,m:moves(t),k:0});
+  }
+  return null;
+}
+const colours=n=>n<2?3:n<3?4:n<6?5:n<10?6:n<16?7:n<25?8:n<40?9:10;
+function deal(n){
+  for(let t=0;;t++){
+    let a=(n*7919+t*104729)>>>0;
+    const rnd=()=>{a=a+0x6D2B79F5|0;let x=Math.imul(a^a>>>15,1|a);x=x+Math.imul(x^x>>>7,61|x)^x;return((x^x>>>14)>>>0)/4294967296};
+    const c=colours(n),p=[];for(let i=0;i<c*CAP;i++)p.push(i%c);
+    for(let i=p.length-1;i;i--){const j=Math.floor(rnd()*(i+1));[p[i],p[j]]=[p[j],p[i]]}
+    const s=[];while(p.length)s.push(p.splice(0,CAP));
+    if(s.some(full))continue;
+    s.push([],[]);if(solve(s))return s;
+  }
+}
+/* ---- game ---- */
+const C=[['red','#e5243f','▲'],['yellow','#ffd52e','●'],['blue','#2f5bea','■'],['lime','#8bd62f','◆'],['orange','#ff8a1e','★'],['sky blue','#5fd0ff','✚'],['pink','#ff8fc4','○'],['milk','#f6ede0','□'],['purple','#9a45dd','△'],['green','#0f8a55','◇']];
+const $=i=>document.getElementById(i),KEY='fizz-shelf-1';
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const wait=ms=>new Promise(r=>setTimeout(r,calm?0:ms));
+let g={n:1,s:null,past:[],extra:false,open:1,best:{},sym:false,snd:true},sel=-1,busy=false,queue=[],plan=null,gen=0,ac;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(g))}catch{}};
+const say=t=>$('msg').textContent=t;
+function beep(f,to,d=.12,v=.12){
+  if(!g.snd)return;
+  try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();
+    const o=ac.createOscillator(),a=ac.createGain(),t=ac.currentTime;o.type='sine';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(to,t+d);
+    a.gain.setValueAtTime(v,t);a.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(a).connect(ac.destination);o.start();o.stop(t+d)}catch{}
+}
+const unit=c=>`<div class="u" style="--c:${C[c][1]}"><i>${C[c][2]}</i></div>`;
+const face='<svg class="face" viewBox="0 0 40 24" aria-hidden="true"><circle cx="11" cy="9" r="6" fill="#fff"/><circle cx="29" cy="9" r="6" fill="#fff"/><circle cx="12" cy="10" r="3" fill="#250717"/><circle cx="28" cy="10" r="3" fill="#250717"/><path d="M13 17q7 8 14 0z" fill="#250717"/></svg>';
+const label=(b,i)=>`Bottle ${i+1}: `+(b.length?b.slice().reverse().map(c=>C[c][0]).join(', ')+', from the top':'empty');
+function draw(){
+  const s=g.s,N=s.length,W=$('board').clientWidth,H=$('board').clientHeight;
+  // pick the row count that gives the biggest bottles
+  let best={w:0};
+  for(let r=1;r<=3;r++){const per=Math.ceil(N/r),w=Math.min(W/(per*1.26),(H/r-44)/3.1,84);if(w>best.w)best={w,per}}
+  const w=Math.floor(Math.max(best.w,20));
+  const st=$('board').style;st.setProperty('--w',w+'px');st.setProperty('--h',Math.floor(w*3.1)+'px');st.setProperty('--g',Math.floor(w*.24)+'px');
+  let h='';
+  for(let i=0;i<N;i+=best.per)h+='<div class="row">'+s.slice(i,i+best.per).map((b,k)=>`<button class="b${full(b)?' done':''}${i+k===sel?' up':''}" style="--i:${i+k}" data-i="${i+k}" aria-label="${label(b,i+k)}"><span class="neck"></span><span class="glass"><span class="liq">${b.map(unit).join('')}</span></span>${face}<span class="cap"></span></button>`).join('')+'</div>';
+  const f=document.activeElement?.dataset?.i;
+  $('board').innerHTML=h;
+  if(f!=null)el(+f)?.focus({preventScroll:true});
+  $('board').classList.toggle('sym',g.sym);ui();
+}
+const el=i=>$('board').querySelector(`[data-i="${i}"]`);
+function ui(){
+  $('lv').textContent='Level '+g.n;$('undo').disabled=!g.past.length;$('again').disabled=!g.past.length&&!g.extra;$('add').disabled=g.extra||solved(g.s);$('hint').disabled=solved(g.s);
+  $('sym').setAttribute('aria-pressed',g.sym);$('snd').setAttribute('aria-pressed',g.snd);
+}
+function pick(i){if(sel>=0)el(sel)?.classList.remove('up');sel=i;if(i>=0){el(i).classList.add('up');beep(420,620,.07,.07)}}
+const unhint=()=>document.querySelectorAll('.hint').forEach(e=>e.classList.remove('hint'));
+function tap(i){
+  if(busy){queue.push(i);return}
+  if(solved(g.s)||!g.s[i])return;
+  if(sel<0){if(g.s[i].length&&!full(g.s[i]))pick(i);return}
+  if(sel===i)return pick(-1);
+  if(amount(g.s[sel],g.s[i]))return move(sel,i);
+  if(g.s[i].length&&!full(g.s[i]))pick(i);
+  else{const e=el(i);e.classList.remove('no');void e.offsetWidth;e.classList.add('no');beep(180,120,.12,.08)}
+}
+async function move(i,j){
+  const my=gen,a=el(i),b=el(j),n=amount(g.s[i],g.s[j]),c=top(g.s[i]),had=g.s[j].length;
+  busy=true;unhint();say('');
+  plan=plan&&plan[0]&&plan[0][0]===i&&plan[0][1]===j?plan.slice(1):null;
+  g.past.push(g.s);g.s=pour(g.s,i,j);sel=-1;save();ui();
+  if(!calm){
+    a.classList.remove('up');a.style.transition='none';
+    const M=$('board').getBoundingClientRect(),B=b.getBoundingClientRect(),ow=B.width,oh=B.height,A=a.getBoundingClientRect();a.style.transition='';void a.offsetWidth;
+    const bx=B.left+ow/2-M.left,left=bx>M.width/2,d=left?-1:1; // stand on the roomier side
+    a.classList.add('fly');
+    a.style.transform=`translate(${B.left-A.left+d*ow*.12}px,${B.top-A.top-oh*.13}px) rotate(${-d*68}deg)`;
+    await wait(270);if(my!==gen)return;
+    const S=$('stream').style,y=B.top-M.top-oh*.12,end=B.bottom-M.top-had*oh*.198;
+    S.cssText=`display:block;left:${bx}px;top:${y}px;height:${end-y}px;background:${C[c][1]}`;
+    const out=[...a.querySelectorAll('.u')].slice(-n),T=90*n+110;
+    b.querySelector('.liq').insertAdjacentHTML('beforeend',unit(c).repeat(n));
+    const into=[...b.querySelectorAll('.u')].slice(-n);
+    into.forEach(u=>{u.style.height=0;u.style.transitionDuration=T+'ms'});out.forEach(u=>u.style.transitionDuration=T+'ms');void b.offsetWidth;
+    into.forEach(u=>u.style.height='');out.forEach(u=>u.style.height=0);
+    for(let k=0;k<n;k++)setTimeout(()=>beep(260+had*70+k*70,420+had*90+k*90,.1),k*95);
+    await wait(T);if(my!==gen)return;
+    S.display='none';out.forEach(u=>u.remove());a.style.transform='';
+    if(full(g.s[j])){b.classList.add('done');beep(660,990,.25)}
+    await wait(260);if(my!==gen)return;
+    a.classList.remove('fly');a.setAttribute('aria-label',label(g.s[i],i));b.setAttribute('aria-label',label(g.s[j],j));
+  }else draw();
+  busy=false;
+  if(solved(g.s))return win();
+  if(!moves(g.s).length)say(g.extra?'No moves left. Undo or restart.':'No moves left. Undo, or add a bottle.');
+  const q=queue.shift();if(q!=null)tap(q);
+}
+function win(){
+  queue=[];const m=g.past.length,old=g.best[g.n];g.best[g.n]=old?Math.min(old,m):m;g.open=Math.max(g.open,g.n+1);save();ui();
+  $('board').classList.add('party');[523,659,784,1047].forEach((f,k)=>setTimeout(()=>beep(f,f*1.01,.22),k*110));
+  $('wt').textContent=`Level ${g.n} sorted`;$('wp').textContent=`${m} pours.`+(old?m<old?' That beats your best!':` Your best is ${old}.`:'');
+  const my=gen;setTimeout(()=>{if(my===gen){$('win').hidden=false;$('next').focus({preventScroll:true})}},calm?0:900);
+}
+function reset(){gen++;busy=false;queue=[];sel=-1;plan=null;$('stream').style.display='none';$('win').hidden=true;$('board').classList.remove('party')}
+function start(n){reset();g.n=n;g.s=deal(n);g.past=[];g.extra=false;save();draw();say(n===1?'Tap a bottle, then tap where to pour it.':`${colours(n)} colors to sort.`)}
+$('board').onclick=e=>{const b=e.target.closest('.b');if(b)tap(+b.dataset.i)};
+$('undo').onclick=()=>{if(!g.past.length)return;const s=g.past.pop();reset();g.s=s;save();draw();say('')};
+$('again').onclick=()=>start(g.n);
+$('add').onclick=()=>{if(g.extra)return;reset();g.extra=true;g.past=g.past.map(s=>s.concat([[]]));g.s=g.s.concat([[]]);save();draw();say('One extra bottle added for this level.')};
+$('hint').onclick=()=>{
+  if(busy||solved(g.s))return;pick(-1);unhint();
+  const p=plan&&plan.length?plan:solve(g.s);
+  if(!p)return say(p===null?'This can’t be solved from here. Undo a few pours.':'No hint found from here. Try undoing a pour.');
+  plan=p;const[i,j]=p[0];el(i).classList.add('hint');el(j).classList.add('hint');pick(i);say(`Pour bottle ${i+1} into bottle ${j+1}.`);
+};
+$('sym').onclick=()=>{g.sym=!g.sym;$('board').classList.toggle('sym',g.sym);save();ui()};
+$('snd').onclick=()=>{g.snd=!g.snd;save();ui();beep(500,700)};
+$('next').onclick=()=>start(g.n+1);
+$('lv').onclick=()=>{
+  const N=Math.max(50,Math.ceil((g.open+5)/5)*5);
+  $('grid').innerHTML=Array.from({length:N},(_,k)=>k+1).map(n=>`<button data-n="${n}" class="${g.best[n]?'won':''}${n===g.n?' now':''}"${n>g.open?' disabled':''} aria-label="Level ${n}${n>g.open?', locked':g.best[n]?', solved':''}">${n}</button>`).join('');
+  $('dlg').showModal();
+};
+$('grid').onclick=e=>{const n=+e.target.dataset.n;if(n){$('dlg').close();start(n)}};
+$('shut').onclick=()=>$('dlg').close();
+addEventListener('keydown',e=>{if($('dlg').open||e.ctrlKey||e.metaKey||e.altKey)return;const b={u:'undo',r:'again',h:'hint'}[e.key.toLowerCase()];if(b&&!$(b).disabled)$(b).click()});
+function boot(d){
+  let o=d&&d.s?d:null;
+  if(!o)try{o=JSON.parse(localStorage.getItem(KEY))}catch{}
+  if(o&&Array.isArray(o.s)&&Array.isArray(o.past)){g={...g,...o};if(solved(g.s))start(g.n+1);else{draw();if(g.past.length)say('Welcome back. Your level is where you left it.')}}
+  else start(1);
+  let first=true;
+  const ro=new ResizeObserver(()=>{if(first){first=false;return}if(!busy&&!solved(g.s))draw()});ro.observe($('board'));
+}
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>g);
+if(hot?.ready)hot.ready(boot);else boot(hot?.data);
+}
+</script>
+</body></html>
